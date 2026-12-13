@@ -27,6 +27,57 @@ jobs:
         run: python -m unittest -v test_merge
       - name: Build portable executable
         run: python build.py build dist
+      - name: Smoke-test compiled executable launch
+        shell: pwsh
+        run: |
+          python -c "
+          import ctypes, ctypes.wintypes, subprocess, sys, time
+          user32 = ctypes.windll.user32
+          proc = subprocess.Popen([r'dist\PDF Merger.exe'])
+          try:
+              opened = False
+              errors = []
+              for _ in range(24):
+                  time.sleep(0.5)
+                  found = []
+                  @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.wintypes.HWND, ctypes.wintypes.LPARAM)
+                  def cb(hwnd, _):
+                      tbuf = ctypes.create_unicode_buffer(512)
+                      cbuf = ctypes.create_unicode_buffer(256)
+                      user32.GetWindowTextW(hwnd, tbuf, 512)
+                      user32.GetClassNameW(hwnd, cbuf, 256)
+                      title, cls = tbuf.value, cbuf.value
+                      if 'Unhandled exception' in title or 'Failed to execute' in title:
+                          details = [title]
+                          @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.wintypes.HWND, ctypes.wintypes.LPARAM)
+                          def child_cb(ch, __):
+                              mb = ctypes.create_unicode_buffer(4096)
+                              user32.GetWindowTextW(ch, mb, 4096)
+                              if mb.value:
+                                  details.append(mb.value)
+                              return True
+                          user32.EnumChildWindows(hwnd, child_cb, 0)
+                          errors.append(' | '.join(details))
+                      elif cls == 'TkTopLevel' and title == 'PDF Merger':
+                          found.append(title)
+                      return True
+                  user32.EnumWindows(cb, 0)
+                  if errors:
+                      print('FATAL GUI STARTUP ERROR:', errors[0], file=sys.stderr)
+                      sys.exit(1)
+                  if found:
+                      opened = True
+                      print('Verified GUI startup: TkTopLevel PDF Merger window opened cleanly.')
+                      break
+                  if proc.poll() is not None:
+                      print(f'Process exited prematurely with code {proc.returncode}', file=sys.stderr)
+                      sys.exit(1)
+              if not opened:
+                  print('Timed out waiting for PDF Merger TkTopLevel window.', file=sys.stderr)
+                  sys.exit(1)
+          finally:
+              subprocess.run(['taskkill', '/F', '/T', '/PID', str(proc.pid)], capture_output=True)
+          "
       - name: Package Windows download
         shell: pwsh
         run: |

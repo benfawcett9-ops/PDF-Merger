@@ -445,11 +445,37 @@ def setup(root):
     )
 
 
+class _MONITORINFO(ctypes.Structure):
+    _fields_ = [
+        ("cbSize", ctypes.wintypes.DWORD),
+        ("rcMonitor", ctypes.wintypes.RECT),
+        ("rcWork", ctypes.wintypes.RECT),
+        ("dwFlags", ctypes.wintypes.DWORD),
+    ]
+
+
+def _work_area(win):
+    area = ctypes.wintypes.RECT()
+    ref = win.master if isinstance(win, tk.Toplevel) and win.master else win
+    try:
+        ref.update_idletasks()
+        hwnd = ctypes.wintypes.HWND(ref.winfo_id())
+        monitor = ctypes.windll.user32.MonitorFromWindow(hwnd, 2)
+        if monitor:
+            info = _MONITORINFO()
+            info.cbSize = ctypes.sizeof(_MONITORINFO)
+            if ctypes.windll.user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
+                return info.rcWork
+    except (OSError, ValueError, tk.TclError):
+        pass
+    ctypes.windll.user32.SystemParametersInfoW(48, 0, ctypes.byref(area), 0)
+    return area
+
+
 def size_window(win, w, h, min_w, min_h):
     if isinstance(win, tk.Toplevel):
         apply_title(win)
-    area = ctypes.wintypes.RECT()
-    ctypes.windll.user32.SystemParametersInfoW(48, 0, ctypes.byref(area), 0)
+    area = _work_area(win)
     maxw = area.right - area.left - 24
     maxh = area.bottom - area.top - px(54)
     width, height = min(px(w), maxw), min(px(h), maxh)

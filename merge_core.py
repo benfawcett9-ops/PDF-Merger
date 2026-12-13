@@ -23,12 +23,14 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 
 def open_picture(data):
     with Image.open(io.BytesIO(data)) as source:
-        if source.format not in {"JPEG", "PNG"}:
+        if source.format not in {"JPEG", "MPO", "PNG"}:
             raise ValueError("Use a JPG or PNG picture.")
-        if getattr(source, "n_frames", 1) != 1:
+        if source.format != "MPO" and getattr(source, "n_frames", 1) != 1:
             raise ValueError(
                 "Animated pictures are not supported. Use a still JPG or PNG."
             )
+        if source.format == "MPO":
+            source.seek(0)
         source.load()
         oriented = ImageOps.exif_transpose(source)
         # A white background makes transparent screenshots predictable in a PDF.
@@ -37,18 +39,36 @@ def open_picture(data):
         return Image.alpha_composite(background, rgba).convert("RGB")
 
 
+def _has_motion_tail(data):
+    head = data[:65536]
+    tail = data[-65536:] if len(data) > 65536 else data
+    return (
+        b"MotionPhoto" in head
+        or b"MicroVideo" in head
+        or b"ftyp" in tail
+        or not data.rstrip(b"\x00").endswith(b"\xff\xd9")
+    )
+
+
 def _jpeg_payload(data):
-    """Return (jpeg_bytes, width, height, color_space) for JPEG inputs, or None."""
+    """Return (jpeg_bytes, width, height, color_space) for JPEG/MPO inputs, or None."""
     with Image.open(io.BytesIO(data)) as source:
-        if source.format != "JPEG":
+        if source.format not in {"JPEG", "MPO"}:
             return None
-        if getattr(source, "n_frames", 1) != 1:
+        if source.format != "MPO" and getattr(source, "n_frames", 1) != 1:
             raise ValueError(
                 "Animated pictures are not supported. Use a still JPG or PNG."
             )
+        if source.format == "MPO":
+            source.seek(0)
         source.load()
         orientation = source.getexif().get(274, 1)
-        if orientation in (None, 1) and source.mode in ("RGB", "L"):
+        if (
+            source.format == "JPEG"
+            and orientation in (None, 1)
+            and source.mode in ("RGB", "L")
+            and not _has_motion_tail(data)
+        ):
             width, height = source.size
             space = "/DeviceGray" if source.mode == "L" else "/DeviceRGB"
             return data, width, height, space

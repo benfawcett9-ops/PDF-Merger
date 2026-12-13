@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.2](https://github.com/benfawcett9-ops/PDF-Merger/releases/tag/v1.0.2) · 13 December 2026
+
+Hotfix and polish release built and launch-verified by GitHub Actions for 64-bit Windows.
+
+- Bundle Tcl/Tk 9 embedded `zipfs` runtime libraries (`_tcl_data` and `_tk_data`) during GitHub Actions builds so the standalone executable launches cleanly on every Windows PC, and add an automated GUI launch check to CI.
+- Support multi-picture (`MPO`) camera `.jpg` photos (such as iPhone Portrait shots) and strip appended Motion Photo video streams instead of embedding trailing video bytes inside the PDF.
+- Allow dragging a file row below the final row into blank list space to move it straight to the bottom, and open child dialogs on the same monitor as the main window.
+
 ## [1.0.1](https://github.com/benfawcett9-ops/PDF-Merger/releases/tag/v1.0.1) · 13 December 2026
 
 Maintenance release built by GitHub Actions for 64-bit Windows.

@@ -625,15 +625,21 @@ class Merger:
         self.press_info = hit
         self.draw()
 
+    def drag_index(self, e):
+        if not self.docs or not (0 <= e.x <= self.rows.winfo_width()):
+            return None
+        i = int(self.rows.canvasy(e.y) // self.row)
+        return max(0, min(len(self.docs) - 1, i))
+
     def drag(self, e):
         if self.busy or not self.press_info or self.press_info[1]:
             return
         if e.y < px(16) or e.y > self.rows.winfo_height() - px(16):
             self.scroll("scroll", -1 if e.y < px(16) else 1, "units")
-        hit = self.hit(e)
+        target = self.drag_index(e)
         self.rows.delete("drop")
-        if hit and hit[0] != self.selected:
-            y = (hit[0] + int(hit[0] > self.selected)) * self.row
+        if target is not None and target != self.selected:
+            y = (target + int(target > self.selected)) * self.row
             self.rows.create_line(
                 0,
                 max(1, y - 1),
@@ -647,12 +653,17 @@ class Merger:
     def release(self, e):
         start, self.press_info = self.press_info, None
         self.rows.delete("drop")
-        end = self.hit(e)
-        if not start or self.busy or not end:
+        if not start or self.busy:
             return
         if start[1] is None:
-            self.move(end[0] - start[0])
-        elif start == end:
+            target = self.drag_index(e)
+            if target is not None:
+                self.move(target - start[0])
+            return
+        end = self.hit(e)
+        if not end:
+            return
+        if start == end:
             if start[1] == "pages":
                 self.choose_pages()
             elif start[1] == "x":

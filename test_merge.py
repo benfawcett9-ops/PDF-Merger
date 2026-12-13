@@ -80,6 +80,13 @@ class MergeTests(unittest.TestCase):
         rpage = PdfReader(out_rot).pages[0]
         self.assertGreater(float(rpage.mediabox.height), float(rpage.mediabox.width))
 
+        # Motion-photo style trailing video bytes should be stripped from PDF output.
+        motion = self.folder / "Motion.jpg"
+        motion.write_bytes(photo.read_bytes() + b"\x00\x00\x00\x18ftypmp42" + (b"V" * 400_000))
+        out_motion = self.folder / "MotionPhoto.pdf"
+        merge_documents([inspect_document(motion)], out_motion)
+        self.assertLess(out_motion.stat().st_size, jpg_size * 2.5 + 8192)
+
     def test_folder_survives_restart(self):
         settings = self.folder / "settings.txt"
         directory = self.folder / "Exports"

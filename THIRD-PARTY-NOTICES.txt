@@ -1,4 +1,4 @@
-PDF Merger 1.0.0 | Third-party licences and notices
+PDF Merger | Third-party licences and notices
 
 The PDFium distribution includes notices for multiple platforms. They are reproduced together as supplied.
 

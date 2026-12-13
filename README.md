@@ -2,6 +2,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/benfawcett9-ops/PDF-Merger?color=3458d9)](https://github.com/benfawcett9-ops/PDF-Merger/releases/latest)
 [![Release downloads](https://img.shields.io/github/downloads/benfawcett9-ops/PDF-Merger/total?color=137354)](https://github.com/benfawcett9-ops/PDF-Merger/releases)
+[![Windows build](https://github.com/benfawcett9-ops/PDF-Merger/actions/workflows/windows.yml/badge.svg)](https://github.com/benfawcett9-ops/PDF-Merger/actions/workflows/windows.yml)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-43536b)](LICENSE)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-0078d4)
 

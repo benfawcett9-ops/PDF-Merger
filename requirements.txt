@@ -1,0 +1,6 @@
+Pillow==12.2.0
+pypdf==6.13.2
+pypdfium2==5.10.1
+tkinterdnd2==0.7.0
+cryptography==49.0.0
+PyInstaller==6.21.0

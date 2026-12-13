@@ -1,0 +1,84 @@
+PDF Merger for Windows
+======================
+
+Double-click PDF Merger.exe. No installation is needed. You can move the
+executable to another folder and run it on its own. At launch the app
+uses your Windows light or dark app setting.
+
+Make a PDF
+----------
+1. Drop PDFs, JPGs or PNGs into the window, or click Add files. You can
+   also press Ctrl+V to paste a screenshot, copied image or copied files.
+2. Drag rows or use the arrows to put files in order. Hover over a name
+   to see the full path. The cross removes a file from the list.
+3. Click Merge PDF and choose a new filename. Click Open PDF to review it.
+
+Undo and Redo work on the file list, including Clear all. Removing a file
+from the list leaves the original on disk. A file already listed is skipped.
+You can also drop files directly onto the executable in File Explorer.
+
+Where saves start
+-----------------
+Merge PDF, Save selected and Save all pages share the same last save folder,
+even after you restart the app. Cancelling a dialog or a failed save leaves
+it unchanged. If the folder is unavailable, the app uses the first available
+source folder, then Documents or your user folder.
+
+Only the folder path is stored in %LOCALAPPDATA%\PDF Merger\last-folder.txt.
+To reset it, close the app and remove that file.
+
+Preview and choose pages
+------------------------
+Double-click a file or select it and press Space to preview the original.
+Click the page count beside a multi-page PDF to choose which pages to use.
+For example, 1-3, 5, 8-12 includes nine pages. Pages follow the order you
+type. Enter 5-1 to reverse five pages. Each page can appear once per file.
+Choose All pages and Apply to reset. The totals and page editor reflect
+your choices. Right-click a row to find Preview and Choose pages.
+
+Tick File bookmarks to add a bookmark named after each source file.
+Each points to its first included page in the saved PDF, even after
+reordering or extracting pages. This option starts off on each launch.
+
+Arrange or extract pages
+------------------------
+Click Arrange pages to work with a temporary copy. Drag pages to reorder.
+Ctrl-click to select several, Shift-click to select a range, or use Ctrl+A
+to select every page. Rotate turns the selection 90 degrees clockwise.
+Reverse flips the order of all pages in the editor. Ctrl+Z undoes it.
+
+Double-click a thumbnail to see a larger preview. Use Left and Right to
+browse, + and - on the toolbar to zoom, and Escape to close the preview.
+
+Save all pages writes the current arrangement. Save selected writes just
+the highlighted pages in their displayed order and leaves the arrangement
+open for further changes. Files returns to the unchanged file list.
+Reopening Arrange pages starts fresh from that list.
+
+Shortcuts
+---------
+Ctrl+O                Add files
+Ctrl+V                Paste an image or copied files
+Ctrl+G                Choose pages for the selected PDF
+Space                 Preview the selected file
+Ctrl+S                Merge PDF, or save all pages in the page editor
+Ctrl+Z / Ctrl+Y       Undo / redo up to 50 changes in the current view
+Delete                Remove the selection
+Alt+Up / Alt+Down     Move a file
+Alt+Left / Alt+Right  Move selected pages
+Ctrl+R                Rotate selected pages clockwise
+
+What happens to your files
+--------------------------
+The app processes files locally. It checks the new PDF's page count before
+saving and never overwrites an existing file. If a file changes in the
+file list, remove it and add it again. Page view uses a snapshot made when
+it opens and removes it on normal close.
+
+PDF pages are copied at their original quality. Each picture fills one
+proportional page with no cropping. Transparent areas become white. Still
+images only. PDFs that require a password must be unlocked first.
+
+Merging changes the document. Keep signed originals for verification.
+When combining forms, the app prefixes field names to avoid collisions.
+Check complex forms and scripts in the saved file before sharing it.

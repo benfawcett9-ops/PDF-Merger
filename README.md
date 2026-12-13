@@ -1,6 +1,13 @@
 # <img src="icon.png" width="42" alt=""> PDF Merger
 
+[![Latest release](https://img.shields.io/github/v/release/benfawcett9-ops/PDF-Merger?color=3458d9)](https://github.com/benfawcett9-ops/PDF-Merger/releases/latest)
+[![Release downloads](https://img.shields.io/github/downloads/benfawcett9-ops/PDF-Merger/total?color=137354)](https://github.com/benfawcett9-ops/PDF-Merger/releases)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-43536b)](LICENSE)
+![Windows x64](https://img.shields.io/badge/Windows-x64-0078d4)
+
 **Drop in your files. Put them in order. Save one PDF.**
+
+Combine PDFs, photos and screenshots offline on Windows. Free and open source, with no adverts or watermarks.
 
 [**Download PDF Merger for Windows x64**](https://github.com/benfawcett9-ops/PDF-Merger/releases/latest/download/PDF-Merger-Windows-x64.zip) · [Release notes](https://github.com/benfawcett9-ops/PDF-Merger/releases/latest) · [User guide](Guide.txt)
 
@@ -42,7 +49,15 @@ To build the standalone executable in a local dist folder, run
 .\.venv\Scripts\python.exe build.py build dist
 ```
 
+### Tests and automated builds
+
+Run `.\.venv\Scripts\python.exe -m unittest -v` on Windows. The tests generate their own sample files.
+
+[GitHub Actions](https://github.com/benfawcett9-ops/PDF-Merger/actions) tests and builds the app on Windows for changes to main and version tags. Each successful run provides a ZIP and a SHA-256 checksum for review. Public releases are published separately. The original 1.0.0 download was built locally.
+
 ## Feedback and licence
+
+[See what changed in each release](CHANGELOG.md).
 
 [Report a problem or suggest an improvement](https://github.com/benfawcett9-ops/PDF-Merger/issues). Please use sample files and remove personal information from screenshots.
 

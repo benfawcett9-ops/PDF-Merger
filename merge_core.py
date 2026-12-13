@@ -37,23 +37,55 @@ def open_picture(data):
         return Image.alpha_composite(background, rgba).convert("RGB")
 
 
-def picture_pdf(picture):
+def _jpeg_payload(data):
+    """Return (jpeg_bytes, width, height, color_space) for JPEG inputs, or None."""
+    with Image.open(io.BytesIO(data)) as source:
+        if source.format != "JPEG":
+            return None
+        if getattr(source, "n_frames", 1) != 1:
+            raise ValueError(
+                "Animated pictures are not supported. Use a still JPG or PNG."
+            )
+        source.load()
+        orientation = source.getexif().get(274, 1)
+        if orientation in (None, 1) and source.mode in ("RGB", "L"):
+            width, height = source.size
+            space = "/DeviceGray" if source.mode == "L" else "/DeviceRGB"
+            return data, width, height, space
+        oriented = ImageOps.exif_transpose(source)
+        if oriented.mode not in ("RGB", "L"):
+            oriented = oriented.convert("RGB")
+        buf = io.BytesIO()
+        oriented.save(buf, format="JPEG", quality=92, optimize=True)
+        space = "/DeviceGray" if oriented.mode == "L" else "/DeviceRGB"
+        return buf.getvalue(), oriented.width, oriented.height, space
+
+
+def picture_pdf(picture, jpeg=None):
     """Keep every pixel; use a page with exactly the picture's aspect ratio."""
-    width, height = picture.size
+    if jpeg is not None:
+        jpeg_bytes, width, height, color_space = jpeg
+    else:
+        width, height = picture.size
+        color_space = "/DeviceRGB"
     scale = 842.0 / max(width, height)
     page_width, page_height = width * scale, height * scale
     writer = PdfWriter()
     page = writer.add_blank_page(width=page_width, height=page_height)
     pixels = DecodedStreamObject()
-    pixels.set_data(picture.tobytes())
-    pixels = pixels.flate_encode()
+    if jpeg is not None:
+        pixels.set_data(jpeg_bytes)
+        pixels.update({NameObject("/Filter"): NameObject("/DCTDecode")})
+    else:
+        pixels.set_data(picture.tobytes())
+        pixels = pixels.flate_encode()
     pixels.update(
         {
             NameObject("/Type"): NameObject("/XObject"),
             NameObject("/Subtype"): NameObject("/Image"),
             NameObject("/Width"): NumberObject(width),
             NameObject("/Height"): NumberObject(height),
-            NameObject("/ColorSpace"): NameObject("/DeviceRGB"),
+            NameObject("/ColorSpace"): NameObject(color_space),
             NameObject("/BitsPerComponent"): NumberObject(8),
         }
     )
@@ -76,6 +108,14 @@ def picture_pdf(picture):
     writer.close()
     stream.seek(0)
     return PdfReader(stream)
+
+
+def _picture_pdf_from_bytes(data):
+    jpeg = _jpeg_payload(data)
+    if jpeg is not None:
+        return picture_pdf(None, jpeg=jpeg)
+    with open_picture(data) as picture:
+        return picture_pdf(picture)
 
 
 @dataclass(frozen=True)
@@ -109,7 +149,7 @@ def parse_pages(text, total):
         step = 1 if start <= end else -1
         for number in range(start - 1, end - 1 + step, step):
             if number in seen:
-                raise ValueError(f"Page {number} is included more than once.")
+                raise ValueError(f"Page {number + 1} is included more than once.")
             pages.append(number)
             seen.add(number)
     return None if pages == list(range(total)) else tuple(pages)
@@ -173,8 +213,7 @@ def preview_bytes(document):
     if hashlib.sha256(data).hexdigest() != document.digest:
         raise ValueError("This file has changed. Remove it and add it again.")
     if Path(document.path).suffix.lower() in IMAGE_EXTENSIONS:
-        with open_picture(data) as picture:
-            return picture_pdf(picture).stream.getvalue()
+        return _picture_pdf_from_bytes(data).stream.getvalue()
     return data
 
 
@@ -259,8 +298,7 @@ def merge_documents(
                     else Path(document.path).read_bytes()
                 )
                 digest = hashlib.sha256(data).hexdigest()
-                with open_picture(data) as picture:
-                    reader = picture_pdf(picture)
+                reader = _picture_pdf_from_bytes(data)
             else:
                 reader, digest = read_pdf(document.path)
             if digest != document.digest:

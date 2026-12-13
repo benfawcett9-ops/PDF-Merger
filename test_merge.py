@@ -51,6 +51,34 @@ class MergeTests(unittest.TestCase):
         for text in ("0", "4", "2,2", "1-3,2"):
             with self.assertRaises(ValueError):
                 parse_pages(text, 3)
+        with self.assertRaisesRegex(ValueError, "Page 1 is included more than once"):
+            parse_pages("1, 1", 3)
+        with self.assertRaisesRegex(ValueError, "Page 2 is included more than once"):
+            parse_pages("2, 2", 3)
+
+    def test_jpeg_stays_compact_and_respects_exif(self):
+        photo = self.folder / "Phone.jpg"
+        # Gradient/patterned RGB image so raw Flate would be much larger than JPEG.
+        img = Image.effect_noise((900, 600), 60).convert("RGB")
+        img.save(photo, format="JPEG", quality=85)
+        jpg_size = photo.stat().st_size
+
+        out_normal = self.folder / "NormalPhoto.pdf"
+        merge_documents([inspect_document(photo)], out_normal)
+        self.assertLess(out_normal.stat().st_size, jpg_size * 1.5 + 4096)
+        page = PdfReader(out_normal).pages[0]
+        self.assertGreater(float(page.mediabox.width), float(page.mediabox.height))
+
+        # EXIF Orientation=6 (90° CW): landscape pixels should become portrait page.
+        rotated = self.folder / "PhoneRotated.jpg"
+        exif = img.getexif()
+        exif[274] = 6
+        img.save(rotated, format="JPEG", quality=85, exif=exif)
+        out_rot = self.folder / "RotatedPhoto.pdf"
+        merge_documents([inspect_document(rotated)], out_rot)
+        self.assertLess(out_rot.stat().st_size, rotated.stat().st_size * 2.5 + 4096)
+        rpage = PdfReader(out_rot).pages[0]
+        self.assertGreater(float(rpage.mediabox.height), float(rpage.mediabox.width))
 
     def test_folder_survives_restart(self):
         settings = self.folder / "settings.txt"

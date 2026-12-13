@@ -1,11 +1,13 @@
 """Small, local-only Windows file merger."""
 
 import ctypes
+import os
 import queue
 import shutil
 import sys
 import tempfile
 import threading
+import time
 import tkinter as tk
 from dataclasses import replace
 from pathlib import Path
@@ -54,6 +56,40 @@ from ui import (
     setup,
     size_window,
 )
+
+
+def _pid_alive(pid):
+    if pid <= 0 or os.name != "nt":
+        return False
+    handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
+    if not handle:
+        return False
+    try:
+        code = ctypes.c_ulong()
+        if not ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+            return False
+        return code.value == 259  # STILL_ACTIVE
+    finally:
+        ctypes.windll.kernel32.CloseHandle(handle)
+
+
+def cleanup_stale_temp():
+    """Remove leftover Arrange-pages temp folders from crashed prior sessions."""
+    now = time.time()
+    for folder in Path(tempfile.gettempdir()).glob("pdf-merger-pages-*"):
+        if not folder.is_dir():
+            continue
+        pid_file = folder / ".pid"
+        try:
+            if pid_file.is_file():
+                pid = int(pid_file.read_text(encoding="ascii").strip())
+                if pid == os.getpid() or _pid_alive(pid):
+                    continue
+            elif now - folder.stat().st_mtime < 3600:
+                continue
+        except (OSError, ValueError):
+            continue
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def format_size(n):
@@ -824,6 +860,7 @@ class Merger:
         def work():
             folder = tempfile.mkdtemp(prefix="pdf-merger-pages-")
             try:
+                (Path(folder) / ".pid").write_text(str(os.getpid()), encoding="ascii")
                 merge_documents(docs, Path(folder) / "pages.pdf")
                 labels = page_labels(docs)
                 return "arrange", (folder, labels)
@@ -915,6 +952,7 @@ class Merger:
 
 
 if __name__ == "__main__":
+    cleanup_stale_temp()
     if hasattr(ctypes.windll, "shcore"):
         ctypes.windll.shcore.SetProcessDpiAwareness(1)
     app = TkinterDnD.Tk()

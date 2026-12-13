@@ -460,12 +460,16 @@ def size_window(win, w, h, min_w, min_h):
 
 
 def destination(parent, folder, stem):
+    def next_name(directory, base):
+        candidate = base + ".pdf"
+        i = 2
+        while (directory / candidate).exists():
+            candidate = f"{base} ({i}).pdf"
+            i += 1
+        return candidate
+
     directory = Path(folder)
-    name = stem + ".pdf"
-    i = 2
-    while (directory / name).exists():
-        name = f"{stem} ({i}).pdf"
-        i += 1
+    name = next_name(directory, stem)
     while True:
         chosen = filedialog.asksaveasfilename(
             parent=parent,
@@ -488,7 +492,8 @@ def destination(parent, folder, stem):
             "That file already exists. Please choose a new name to keep both copies.",
             parent=parent,
         )
-        directory, name = path.parent, path.stem + " (2).pdf"
+        directory = path.parent
+        name = next_name(directory, path.stem)
 
 
 def open_saved(parent, path):
